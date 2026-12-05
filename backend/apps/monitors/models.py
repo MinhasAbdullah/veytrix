@@ -17,6 +17,7 @@ class Monitor(models.Model):
     consecutive_failures = models.PositiveIntegerField(default=0)
     alert_email = models.EmailField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    last_checked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-created_at']
@@ -24,3 +25,22 @@ class Monitor(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.url})"
+
+
+class CheckResult(models.Model):
+    monitor = models.ForeignKey(Monitor, on_delete=models.CASCADE, related_name='results')
+    status_code = models.PositiveIntegerField(null=True, blank=True)
+    response_time_ms = models.PositiveIntegerField(null=True, blank=True)
+    is_success = models.BooleanField(default=False)
+    checked_at = models.DateTimeField(auto_now_add=True)
+    error_message = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ['-checked_at']
+        indexes = [
+            models.Index(fields=['monitor', '-checked_at']),
+        ]
+
+    def __str__(self):
+        state = "OK" if self.is_success else f"FAIL ({self.error_message})"
+        return f"{self.monitor.name} - {state} at {self.checked_at}"

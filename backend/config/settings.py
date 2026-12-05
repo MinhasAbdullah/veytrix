@@ -146,3 +146,14 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ),
 }
+
+CELERY_BROKER_URL = config("REDIS_URL")
+CELERY_RESULT_BACKEND = config("REDIS_URL")
+CELERY_TIMEZONE = "UTC"
+
+CELERY_BEAT_SCHEDULE = {
+    "dispatch-checks-every-30s": {
+        "task": "apps.monitors.tasks.dispatch_due_checks",
+        "schedule": 30.0,
+    },
+}
