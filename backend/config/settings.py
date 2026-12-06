@@ -157,3 +157,6 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 30.0,
     },
 }
+
+
+FAILURE_THRESHOLD = 3

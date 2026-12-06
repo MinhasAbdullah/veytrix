@@ -2,9 +2,9 @@ import time
 
 import httpx
 from celery import shared_task
-from django.db.models import F
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
+from apps.incidents.services import process_check_result
 
 from .models import CheckResult, Monitor
 from .validators import validate_public_url
@@ -74,11 +74,4 @@ def check_monitor(monitor_id):
     )
 
     # 4. Update monitor
-    if success:
-        Monitor.objects.filter(pk=monitor.pk).update(
-            current_status=Monitor.Status.UP, consecutive_failures=0
-        )
-    else:
-        Monitor.objects.filter(pk=monitor.pk).update(
-            consecutive_failures=F("consecutive_failures") + 1
-        )
+    process_check_result(monitor.pk, success, error)
