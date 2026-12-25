@@ -3,6 +3,7 @@ from django.utils import timezone
 from django.db import IntegrityError, transaction
 from .models import Incident
 from apps.monitors.models import Monitor
+from .tasks import send_alerts
 
 def process_check_result(monitor_id, success, error=""):
     """
@@ -19,7 +20,7 @@ def process_check_result(monitor_id, success, error=""):
             monitor.save(update_fields=["current_status", "consecutive_failures"])
 
             if was_down:
-                resolved_incident(monitor)
+                resolve_incident(monitor)
 
         else:
             monitor.consecutive_failures +=1
@@ -34,16 +35,19 @@ def process_check_result(monitor_id, success, error=""):
 def open_incident(monitor, error):
     try:
         with transaction.atomic():
-            Incident.objects.create(
-                monitor=monitor,
-                last_error=error[:255],
-            )
+            incident = Incident.objects.create(monitor=monitor, last_error=error[:255])
     except IntegrityError:
-        # This means there's already an open incident for this monitor
-        pass
+        return  # already open, so no new alert
+    transaction.on_commit(lambda: send_alerts.delay(incident.pk, "DOWN"))
 
-def resolved_incident(monitor):
-    Incident.objects.filter(monitor=monitor, status=Incident.Status.OPEN).update(
-        status=Incident.Status.RESOLVED,
-        resolved_at=timezone.now(),
-    )
+
+def resolve_incident(monitor):
+    incident = Incident.objects.filter(
+        monitor=monitor, status=Incident.Status.OPEN
+    ).first()
+    if not incident:
+        return
+    incident.status = Incident.Status.RESOLVED
+    incident.resolved_at = timezone.now()
+    incident.save(update_fields=["status", "resolved_at"])
+    transaction.on_commit(lambda: send_alerts.delay(incident.pk, "RECOVERED"))

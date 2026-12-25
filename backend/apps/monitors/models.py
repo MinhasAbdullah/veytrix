@@ -34,6 +34,7 @@ class CheckResult(models.Model):
     is_success = models.BooleanField(default=False)
     checked_at = models.DateTimeField(auto_now_add=True)
     error_message = models.CharField(max_length=255, blank=True)
+    discord_webhook_url = models.URLField(max_length=500, blank=True)
 
     class Meta:
         ordering = ['-checked_at']

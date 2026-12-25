@@ -4,11 +4,12 @@ from .validators import validate_public_url
 
 class MonitorSerializer(serializers.ModelSerializer):
     url = serializers.URLField(validators=[validate_public_url])
+    discord_webhook_url = serializers.URLField(max_length=500, required=False, allow_blank=True,validators=[validate_public_url],)
 
     class Meta:
         model = Monitor
         fields = ['id', 'name', 'url', 'interval_seconds', 'timeout_seconds', 'is_paused', 'current_status', 'consecutive_failures', 
-                  'alert_email', 'created_at']
+                  'alert_email', 'discord_webhook_url', 'created_at']
         read_only_fields = ['id', 'current_status', 'consecutive_failures', 'created_at']
 
     def validate_interval_seconds(self, value):

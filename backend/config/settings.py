@@ -160,3 +160,6 @@ CELERY_BEAT_SCHEDULE = {
 
 
 FAILURE_THRESHOLD = 3
+
+
+DEFAULT_FROM_EMAIL = "alerts@veytrix.local"
