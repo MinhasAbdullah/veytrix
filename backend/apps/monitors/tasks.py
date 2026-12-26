@@ -9,6 +9,7 @@ from apps.incidents.services import process_check_result
 from .models import CheckResult, Monitor
 from .validators import validate_public_url
 from .realtime import broadcast_monitor_update
+from datetime import timedelta
 
 
 @shared_task
@@ -82,3 +83,9 @@ def check_monitor(monitor_id):
         broadcast_monitor_update(monitor, success, status_code, response_time_ms, error)
     except Exception:
         pass
+
+    @shared_task
+    def cleanup_old_results():
+        cutoff = timezone.now() - timedelta(days=30)
+        deleted, _ = CheckResult.objects.filter(checked_at__lt=cutoff).delete()
+        return deleted
