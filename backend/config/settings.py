@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 from decouple import config, Csv
+from celery.schedules import crontab
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -26,7 +27,7 @@ SECRET_KEY = config('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=bool)
 
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv(), default="localhost,127.0.0.1")
 
 
 # Application definition
@@ -45,9 +46,12 @@ INSTALLED_APPS = [
     'apps.monitors',
     'apps.incidents',
     'channels',
+    'corsheaders'
 ]
 
+
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -158,6 +162,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.monitors.tasks.dispatch_due_checks",
         "schedule": 30.0,
     },
+    "cleanup-old-results-daily": {
+        "task": "apps.monitors.tasks.cleanup_old_results",
+        "schedule": crontab(hour=3, minute=0),
+    },
 }
 
 
@@ -187,3 +195,9 @@ CHANNEL_LAYERS = {
         },
     }
 }
+
+CORS_ALLOWED_ORIGINS = config(
+    "CORS_ALLOWED_ORIGINS",
+    default="http://localhost:5173",
+    cast=Csv(),
+)
