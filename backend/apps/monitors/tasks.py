@@ -8,6 +8,7 @@ from apps.incidents.services import process_check_result
 
 from .models import CheckResult, Monitor
 from .validators import validate_public_url
+from .realtime import broadcast_monitor_update
 
 
 @shared_task
@@ -75,3 +76,9 @@ def check_monitor(monitor_id):
 
     # 4. Update monitor
     process_check_result(monitor.pk, success, error)
+        # 5. Push live update (never let this break a check)
+    try:
+        monitor.refresh_from_db(fields=["current_status", "consecutive_failures"])
+        broadcast_monitor_update(monitor, success, status_code, response_time_ms, error)
+    except Exception:
+        pass
