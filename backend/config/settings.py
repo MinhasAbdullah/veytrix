@@ -32,6 +32,7 @@ ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -43,6 +44,7 @@ INSTALLED_APPS = [
     'apps.users',
     'apps.monitors',
     'apps.incidents',
+    'channels',
 ]
 
 MIDDLEWARE = [
@@ -171,3 +173,17 @@ CACHES = {
     }
 }
 STATS_CACHE_SECONDS = 30
+
+ASGI_APPLICATION = "config.asgi.application"
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [{
+                "address": config("REDIS_URL"),
+                "socket_timeout": None,
+            }],
+        },
+    }
+}
