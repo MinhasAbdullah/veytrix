@@ -148,8 +148,8 @@ REST_FRAMEWORK = {
 }
 
 CELERY_BROKER_URL = config("REDIS_URL")
-CELERY_RESULT_BACKEND = config("REDIS_URL")
 CELERY_TIMEZONE = "UTC"
+CELERY_TASK_IGNORE_RESULT = True
 
 CELERY_BEAT_SCHEDULE = {
     "dispatch-checks-every-30s": {
@@ -163,3 +163,11 @@ FAILURE_THRESHOLD = 3
 
 
 DEFAULT_FROM_EMAIL = "alerts@veytrix.local"
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": config("REDIS_URL"),
+    }
+}
+STATS_CACHE_SECONDS = 30
