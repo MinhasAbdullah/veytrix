@@ -10,6 +10,7 @@ from django.utils import timezone
 from apps.incidents.serializers import IncidentSerializer
 from django.conf import settings
 from django.core.cache import cache
+from django.db.models.functions import TruncHour
 
 
 class MonitorViewSet(viewsets.ModelViewSet):
@@ -83,3 +84,54 @@ class MonitorViewSet(viewsets.ModelViewSet):
         monitor = self.get_object()
         qs = monitor.incidents.all()[:50]
         return Response(IncidentSerializer(qs, many=True).data)
+
+    @action(detail=True, methods=["get"])
+    def results(self, request, pk=None):
+        monitor = self.get_object()  # ownership check
+
+        try:
+            hours = int(request.query_params.get("hours", 24))
+        except ValueError:
+            hours = 24
+        hours = max(1, min(hours, 24 * 30))
+
+        since = timezone.now() - timedelta(hours=hours)
+        qs = CheckResult.objects.filter(monitor=monitor, checked_at__gte=since)
+
+        if hours <= 24:
+            # Raw checks, newest 500, returned oldest first
+            rows = list(
+                qs.order_by("-checked_at").values(
+                    "checked_at", "response_time_ms", "is_success"
+                )[:500]
+            )
+            rows.reverse()
+            data = [
+                {
+                    "t": r["checked_at"],
+                    "response_time_ms": r["response_time_ms"],
+                    "is_success": r["is_success"],
+                }
+                for r in rows
+            ]
+        else:
+            # Long ranges: one averaged point per hour (done in PostgreSQL)
+            buckets = (
+                qs.annotate(bucket=TruncHour("checked_at"))
+                .values("bucket")
+                .annotate(
+                    avg_ms=Avg("response_time_ms"),
+                    failed=Count("id", filter=Q(is_success=False)),
+                )
+                .order_by("bucket")
+            )
+            data = [
+                {
+                    "t": b["bucket"],
+                    "response_time_ms": round(b["avg_ms"]) if b["avg_ms"] else None,
+                    "is_success": b["failed"] == 0,
+                }
+                for b in buckets
+            ]
+
+        return Response(data)

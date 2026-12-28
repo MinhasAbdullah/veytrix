@@ -49,3 +49,9 @@ export interface StatusUpdate {
   error: string;
   consecutive_failures: number;
 }
+
+export interface ResultPoint {
+  t: string;
+  response_time_ms: number | null;
+  is_success: boolean;
+}

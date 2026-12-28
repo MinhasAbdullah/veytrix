@@ -6,6 +6,7 @@ import MonitorForm from "../components/MonitorForm";
 import StatusBadge from "../components/StatusBadge";
 import { useStatusSocket } from "../hooks/useStatusSocket";
 import type { Incident, Monitor, StatusUpdate } from "../types";
+import { Link } from "react-router-dom";
 
 function Card({ label, value, tone = "" }: { label: string; value: number; tone?: string }) {
   return (
@@ -73,7 +74,7 @@ export default function Dashboard() {
       );
 
       if (known.current_status !== u.status) {
-        getIncidents().then(setIncidents).catch(() => {});
+        getIncidents().then(setIncidents).catch(() => { });
       }
     },
     [refresh],
@@ -105,9 +106,8 @@ export default function Dashboard() {
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-semibold text-gray-900">Overview</h1>
           <span
-            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium ${
-              live ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
-            }`}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium ${live ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
+              }`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-green-500" : "bg-gray-400"}`} />
             {live ? "Live" : "Connecting..."}
@@ -161,7 +161,9 @@ export default function Dashboard() {
             {monitors.map((m) => (
               <li key={m.id} className="flex items-center gap-4 px-4 py-3 border-b border-gray-100 last:border-0">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-gray-900 truncate">{m.name}</p>
+                  <Link to={`/monitors/${m.id}`} className="text-sm font-medium text-gray-900 truncate hover:text-indigo-600 hover:underline block">
+                    {m.name}
+                  </Link>
                   <p className="text-xs text-gray-500 truncate">{m.url}</p>
                 </div>
                 <span className="hidden sm:block text-xs text-gray-500">every {m.interval_seconds}s</span>

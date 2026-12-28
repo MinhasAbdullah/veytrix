@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { Incident, Monitor } from "../types";
+import type { Incident, Monitor, ResultPoint, Stats } from "../types";
 
 export interface MonitorInput {
   name: string;
@@ -27,3 +27,15 @@ export const deleteMonitor = (id: number) => api.delete(`/api/monitors/${id}/`);
 
 export const getIncidents = () =>
   api.get<Incident[]>("/api/incidents/").then((r) => r.data);
+
+export const getMonitor = (id: number) =>
+  api.get<Monitor>(`/api/monitors/${id}/`).then((r) => normalize(r.data));
+
+export const getStats = (id: number, hours: number) =>
+  api.get<Stats>(`/api/monitors/${id}/stats/`, { params: { hours } }).then((r) => r.data);
+
+export const getResults = (id: number, hours: number) =>
+  api.get<ResultPoint[]>(`/api/monitors/${id}/results/`, { params: { hours } }).then((r) => r.data);
+
+export const getMonitorIncidents = (id: number) =>
+  api.get<Incident[]>(`/api/monitors/${id}/incidents/`).then((r) => r.data);
