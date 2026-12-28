@@ -39,3 +39,6 @@ export const getResults = (id: number, hours: number) =>
 
 export const getMonitorIncidents = (id: number) =>
   api.get<Incident[]>(`/api/monitors/${id}/incidents/`).then((r) => r.data);
+
+export const updateMonitor = (id: number, payload: Partial<MonitorInput>) =>
+  api.patch<Monitor>(`/api/monitors/${id}/`, payload).then((r) => r.data);

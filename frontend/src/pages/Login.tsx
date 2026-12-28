@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function Login() {
   const { login } = useAuth();
@@ -69,6 +69,10 @@ export default function Login() {
         >
           {submitting ? "Signing in..." : "Sign in"}
         </button>
+                <p className="text-sm text-gray-600 text-center">
+          New here?{" "}
+          <Link to="/register" className="text-indigo-600 hover:underline">Create an account</Link>
+        </p>
       </form>
     </div>
   );

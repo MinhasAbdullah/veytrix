@@ -4,6 +4,7 @@ import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { getMonitor, getMonitorIncidents, getResults, getStats } from "../api/monitors";
+import MonitorForm from "../components/MonitorForm";
 import StatusBadge from "../components/StatusBadge";
 import { useStatusSocket } from "../hooks/useStatusSocket";
 import type { Incident, Monitor, ResultPoint, StatusUpdate, Stats } from "../types";
@@ -18,7 +19,8 @@ function formatDuration(seconds: number | null) {
   if (seconds === null) return "ongoing";
   if (seconds < 60) return `${seconds}s`;
   if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
-  return `${(seconds / 3600).toFixed(1)} h`;
+  if (seconds < 172800) return `${(seconds / 3600).toFixed(1)} h`;
+  return `${(seconds / 86400).toFixed(1)} days`;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -41,6 +43,7 @@ export default function MonitorDetail() {
   const [hours, setHours] = useState(24);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showEdit, setShowEdit] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -75,8 +78,8 @@ export default function MonitorDetail() {
   );
   useStatusSocket(handleUpdate);
 
-   const formatTick = (ts: number) => {
-    const d = new Date(ts);
+  const formatTick = (t: string) => {
+    const d = new Date(t);
     return hours <= 24
       ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       : d.toLocaleDateString([], { month: "short", day: "numeric" });
@@ -107,8 +110,27 @@ export default function MonitorDetail() {
           <h1 className="text-xl font-semibold text-gray-900 truncate">{monitor.name}</h1>
           <p className="text-sm text-gray-500 truncate">{monitor.url}</p>
         </div>
-        <StatusBadge monitor={monitor} />
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowEdit((v) => !v)}
+            className="text-sm text-indigo-600 hover:underline"
+          >
+            {showEdit ? "Close" : "Edit"}
+          </button>
+          <StatusBadge monitor={monitor} />
+        </div>
       </div>
+
+      {showEdit && (
+        <MonitorForm
+          monitor={monitor}
+          onCancel={() => setShowEdit(false)}
+          onCreated={() => {
+            setShowEdit(false);
+            load();
+          }}
+        />
+      )}
 
       <div className="flex gap-1">
         {RANGES.map((r) => (
@@ -146,7 +168,9 @@ export default function MonitorDetail() {
                 <YAxis tick={{ fontSize: 11 }} width={50} unit=" ms" />
                 <Tooltip
                   labelFormatter={(label) => new Date(String(label)).toLocaleString()}
-                  formatter={(value) => [`${value} ms`, "Response time"]}
+                  formatter={(value) =>
+                    value == null ? ["No response", "Response time"] : [`${value} ms`, "Response time"]
+                  }
                 />
                 <Area
                   type="monotone"
@@ -162,7 +186,8 @@ export default function MonitorDetail() {
           </div>
         )}
         <p className="text-xs text-gray-500 mt-2">
-          Gaps in the line are failed checks that got no response.
+          Checks are drawn one after another, so the time between points is not to scale.
+          Breaks in the line are checks that got no response.
         </p>
       </div>
 
