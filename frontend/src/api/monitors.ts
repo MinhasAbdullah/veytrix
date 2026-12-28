@@ -10,8 +10,13 @@ export interface MonitorInput {
   discord_webhook_url: string;
 }
 
+const normalize = (m: Monitor): Monitor => ({
+  ...m,
+  current_status: m.current_status.toUpperCase() as Monitor["current_status"],
+});
+
 export const getMonitors = () =>
-  api.get<Monitor[]>("/api/monitors/").then((r) => r.data);
+  api.get<Monitor[]>("/api/monitors/").then((r) => r.data.map(normalize));
 
 export const createMonitor = (payload: MonitorInput) =>
   api.post<Monitor>("/api/monitors/", payload).then((r) => r.data);

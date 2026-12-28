@@ -39,3 +39,13 @@ export interface Stats {
   min_response_time_ms: number | null;
   max_response_time_ms: number | null;
 }
+
+export interface StatusUpdate {
+  monitor_id: number;
+  status: "UP" | "DOWN" | "UNKNOWN";
+  is_success: boolean;
+  status_code: number | null;
+  response_time_ms: number | null;
+  error: string;
+  consecutive_failures: number;
+}

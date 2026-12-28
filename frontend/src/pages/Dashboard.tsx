@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   deleteMonitor, getIncidents, getMonitors, pauseMonitor, resumeMonitor,
 } from "../api/monitors";
 import MonitorForm from "../components/MonitorForm";
 import StatusBadge from "../components/StatusBadge";
-import type { Incident, Monitor } from "../types";
+import { useStatusSocket } from "../hooks/useStatusSocket";
+import type { Incident, Monitor, StatusUpdate } from "../types";
 
 function Card({ label, value, tone = "" }: { label: string; value: number; tone?: string }) {
   return (
@@ -18,9 +19,11 @@ function Card({ label, value, tone = "" }: { label: string; value: number; tone?
 export default function Dashboard() {
   const [monitors, setMonitors] = useState<Monitor[]>([]);
   const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [latest, setLatest] = useState<Record<number, StatusUpdate>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const monitorsRef = useRef<Monitor[]>([]);
 
   const refresh = useCallback(async () => {
     try {
@@ -35,11 +38,48 @@ export default function Dashboard() {
     }
   }, []);
 
+  // Fallback polling. The WebSocket does the real-time work.
   useEffect(() => {
     refresh();
-    const timer = setInterval(refresh, 30000);
+    const timer = setInterval(refresh, 60000);
     return () => clearInterval(timer);
   }, [refresh]);
+
+  // Keep a copy of the monitors that the socket handler can read
+  useEffect(() => {
+    monitorsRef.current = monitors;
+  }, [monitors]);
+
+  const handleUpdate = useCallback(
+    (raw: StatusUpdate) => {
+      const u: StatusUpdate = {
+        ...raw,
+        status: raw.status.toUpperCase() as StatusUpdate["status"],
+      };
+      const known = monitorsRef.current.find((m) => m.id === u.monitor_id);
+
+      if (!known) {
+        refresh();
+        return;
+      }
+
+      setLatest((prev) => ({ ...prev, [u.monitor_id]: u }));
+      setMonitors((prev) =>
+        prev.map((m) =>
+          m.id === u.monitor_id
+            ? { ...m, current_status: u.status, consecutive_failures: u.consecutive_failures }
+            : m,
+        ),
+      );
+
+      if (known.current_status !== u.status) {
+        getIncidents().then(setIncidents).catch(() => {});
+      }
+    },
+    [refresh],
+  );
+
+  const live = useStatusSocket(handleUpdate);
 
   const toggle = async (m: Monitor) => {
     await (m.is_paused ? resumeMonitor(m.id) : pauseMonitor(m.id));
@@ -62,7 +102,17 @@ export default function Dashboard() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-gray-900">Overview</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-semibold text-gray-900">Overview</h1>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium ${
+              live ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
+            }`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-green-500" : "bg-gray-400"}`} />
+            {live ? "Live" : "Connecting..."}
+          </span>
+        </div>
         <button
           onClick={() => setShowForm(true)}
           className="bg-indigo-600 text-white rounded-md px-3 py-2 text-sm font-medium hover:bg-indigo-700"
@@ -115,6 +165,13 @@ export default function Dashboard() {
                   <p className="text-xs text-gray-500 truncate">{m.url}</p>
                 </div>
                 <span className="hidden sm:block text-xs text-gray-500">every {m.interval_seconds}s</span>
+                <span className="hidden md:block w-24 truncate text-right text-xs text-gray-500">
+                  {latest[m.id]
+                    ? latest[m.id].is_success
+                      ? `${latest[m.id].response_time_ms} ms`
+                      : latest[m.id].error
+                    : ""}
+                </span>
                 <StatusBadge monitor={m} />
                 <button onClick={() => toggle(m)} className="text-sm text-indigo-600 hover:underline">
                   {m.is_paused ? "Resume" : "Pause"}
