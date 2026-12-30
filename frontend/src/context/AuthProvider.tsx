@@ -5,13 +5,11 @@ import { AuthContext } from "./AuthContext";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Loading only if there's a token to check
+  const [loading, setLoading] = useState(() => !!localStorage.getItem("access"));
 
   useEffect(() => {
-    if (!localStorage.getItem("access")) {
-      setLoading(false);
-      return;
-    }
+    if (!localStorage.getItem("access")) return;
     api
       .get<User>("/api/auth/me/")
       .then((res) => setUser(res.data))

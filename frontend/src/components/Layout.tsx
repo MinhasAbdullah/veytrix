@@ -1,36 +1,66 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { Activity, LayoutGrid, LogOut, Monitor, TriangleAlert } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+
+const links = [
+  { label: "Dashboard", hash: "", icon: LayoutGrid },
+  { label: "Monitors", hash: "#monitors", icon: Monitor },
+  { label: "Incidents", hash: "#incidents", icon: TriangleAlert },
+];
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { pathname, hash, key } = useLocation();
+
+  // React Router doesn't scroll to #sections by itself
+  useEffect(() => {
+    if (hash) document.querySelector(hash)?.scrollIntoView({ behavior: "smooth" });
+    else window.scrollTo(0, 0);
+  }, [pathname, hash, key]);
 
   return (
-    <div className="min-h-screen flex bg-gray-50">
-      <aside className="w-56 shrink-0 bg-white border-r border-gray-200 p-4 flex flex-col">
-        <div className="text-lg font-semibold text-gray-900 mb-6 px-2">Veytrix</div>
-        <nav className="space-y-1 text-sm">
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) =>
-              `block rounded-md px-3 py-2 ${
-                isActive ? "bg-gray-100 font-medium text-gray-900" : "text-gray-600 hover:bg-gray-50"
-              }`
-            }
-          >
-            Dashboard
-          </NavLink>
-        </nav>
-        <div className="mt-auto border-t border-gray-200 pt-3 px-2">
-          <p className="text-xs text-gray-500 truncate">{user?.email}</p>
-          <button onClick={logout} className="mt-1 text-sm text-indigo-600 hover:underline">
-            Log out
-          </button>
+    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+      <aside className="hidden md:flex w-60 shrink-0 flex-col bg-white border-r border-slate-200">
+        <div className="h-16 flex items-center gap-3 px-5 border-b border-slate-200">
+          <span className="rounded-lg bg-indigo-600 p-1.5 text-white">
+            <Activity size={20} />
+          </span>
+          <span className="text-xl font-bold">Veytrix</span>
         </div>
+        <nav className="p-4 space-y-2">
+          {links.map(({ label, hash: target, icon: Icon }) => {
+            const active = pathname === "/" && hash === target;
+            return (
+              <Link
+                key={label}
+                to={`/${target}`}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
+                  active ? "bg-blue-50 font-medium text-blue-700" : "text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <Icon size={18} />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
       </aside>
-      <main className="flex-1 min-w-0 p-6">
-        <Outlet />
-      </main>
+
+      <div className="flex-1 min-w-0">
+        <header className="h-16 flex items-center justify-end gap-4 px-6 bg-white border-b border-slate-200">
+          <span className="text-sm text-slate-500 truncate">{user?.email}</span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700">
+            {user?.email?.[0]?.toUpperCase()}
+          </span>
+          <button onClick={logout} aria-label="Log out" title="Log out" className="text-slate-500 hover:text-slate-900">
+            <LogOut size={18} />
+          </button>
+        </header>
+        <main className="p-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

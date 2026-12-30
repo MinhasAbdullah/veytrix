@@ -36,6 +36,51 @@ class MonitorViewSet(viewsets.ModelViewSet):
         monitor.save(update_fields=['is_paused'])
         return Response({'status': 'monitor resumed'})
 
+    @action(detail=False, methods=['get'])
+    def overview(self, request):
+        since = timezone.now() - timedelta(hours=24)
+        monitors = self.get_queryset()  # only this user's monitors
+        recent = CheckResult.objects.filter(monitor__in=monitors, checked_at__gte=since)
+
+        counts = {'total': Count('id'), 'ok': Count('id', filter=Q(is_success=True))}
+
+        def percent(row):
+            if not row or not row['total']:
+                return None
+            return round(row['ok'] / row['total'] * 100, 2)
+
+        totals = recent.aggregate(
+            **counts,
+            avg_ms=Avg('response_time_ms'),
+            min_ms=Min('response_time_ms'),
+            max_ms=Max('response_time_ms'),
+        )
+        # order_by() removes the default ordering, which would break the grouping
+        per_monitor = {
+            row['monitor_id']: row
+            for row in recent.values('monitor_id').annotate(**counts).order_by()
+        }
+
+        items = []
+        for monitor in monitors:
+            last = list(monitor.results.values(
+                'response_time_ms', 'is_success', 'status_code', 'error_message'
+            )[:30])  # newest first
+            items.append({
+                'id': monitor.id,
+                'uptime_percent': percent(per_monitor.get(monitor.id)),
+                'latest': last[0] if last else None,
+                'sparkline': last[::-1],  # oldest first, for drawing
+            })
+
+        return Response({
+            'uptime_percent': percent(totals),
+            'avg_ms': None if totals['avg_ms'] is None else round(totals['avg_ms']),
+            'min_ms': totals['min_ms'],
+            'max_ms': totals['max_ms'],
+            'monitors': items,
+        })
+
     @action(detail=True, methods=['get'])
     def stats(self, request, pk=None):
         monitor = self.get_object()
