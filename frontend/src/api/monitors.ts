@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { Incident, Monitor, ResultPoint, Stats } from "../types";
+import type { Incident, Monitor, ResultPoint, Stats, Overview } from "../types";
 
 export interface MonitorInput {
   name: string;
@@ -42,3 +42,6 @@ export const getMonitorIncidents = (id: number) =>
 
 export const updateMonitor = (id: number, payload: Partial<MonitorInput>) =>
   api.patch<Monitor>(`/api/monitors/${id}/`, payload).then((r) => r.data);
+
+export const getOverview = () =>
+  api.get<Overview>("/api/monitors/overview/").then((r) => r.data);

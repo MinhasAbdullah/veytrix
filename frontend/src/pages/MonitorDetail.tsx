@@ -66,7 +66,8 @@ export default function MonitorDetail() {
   }, [monitorId, hours]);
 
   useEffect(() => {
-    load();
+    const first = setTimeout(load, 0);
+    return () => clearTimeout(first);
   }, [load]);
 
   // Reload when a live update arrives for this monitor
@@ -137,11 +138,10 @@ export default function MonitorDetail() {
           <button
             key={r.hours}
             onClick={() => setHours(r.hours)}
-            className={`rounded-md px-3 py-1 text-sm ${
-              hours === r.hours
+            className={`rounded-md px-3 py-1 text-sm ${hours === r.hours
                 ? "bg-indigo-50 text-indigo-700 font-medium"
                 : "text-gray-600 hover:bg-gray-100"
-            }`}
+              }`}
           >
             {r.label}
           </button>

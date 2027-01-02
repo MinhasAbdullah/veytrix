@@ -55,3 +55,23 @@ export interface ResultPoint {
   response_time_ms: number | null;
   is_success: boolean;
 }
+
+export interface CheckPoint {
+  response_time_ms: number | null;
+  is_success: boolean;
+  status_code: number | null;
+  error_message: string;
+}
+
+export interface Overview {
+  uptime_percent: number | null;
+  avg_ms: number | null;
+  min_ms: number | null;
+  max_ms: number | null;
+  monitors: {
+    id: number;
+    uptime_percent: number | null;
+    latest: CheckPoint | null;
+    sparkline: CheckPoint[];
+  }[];
+}
