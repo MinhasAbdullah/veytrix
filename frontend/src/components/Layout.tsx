@@ -1,55 +1,43 @@
-import { useEffect } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
 import { Activity, LayoutGrid, LogOut, Monitor, TriangleAlert } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 
 const links = [
-  { label: "Dashboard", hash: "", icon: LayoutGrid },
-  { label: "Monitors", hash: "#monitors", icon: Monitor },
-  { label: "Incidents", hash: "#incidents", icon: TriangleAlert },
+  { label: "Dashboard", to: "/", icon: LayoutGrid },
+  { label: "Monitors", to: "/monitors", icon: Monitor },
+  { label: "Incidents", to: "/incidents", icon: TriangleAlert },
 ];
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { pathname, hash, key } = useLocation();
-
-  // React Router doesn't scroll to #sections by itself
-  useEffect(() => {
-    if (hash) document.querySelector(hash)?.scrollIntoView({ behavior: "smooth" });
-    else window.scrollTo(0, 0);
-  }, [pathname, hash, key]);
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
-      <aside className="hidden md:flex w-60 shrink-0 flex-col bg-white border-r border-slate-200">
-        <div className="h-16 flex items-center gap-3 px-5 border-b border-slate-200">
+    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
+        <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
           <span className="rounded-lg bg-indigo-600 p-1.5 text-white">
             <Activity size={20} />
           </span>
           <span className="text-xl font-bold">Veytrix</span>
         </div>
-        <nav className="p-4 space-y-2">
-          {links.map(({ label, hash: target, icon: Icon }) => {
-            const active = pathname === "/" && hash === target;
-            return (
-              <Link
-                key={label}
-                to={`/${target}`}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
-                  active ? "bg-blue-50 font-medium text-blue-700" : "text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                <Icon size={18} />
-                {label}
-              </Link>
-            );
-          })}
+        <nav className="space-y-2 p-4">
+          {links.map(({ label, to, icon: Icon }) => (
+            <NavLink key={to} to={to} end={to === "/"}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
+                  isActive ? "bg-blue-50 font-medium text-blue-700" : "text-slate-600 hover:bg-slate-50"
+                }`
+              }>
+              <Icon size={18} />
+              {label}
+            </NavLink>
+          ))}
         </nav>
       </aside>
 
-      <div className="flex-1 min-w-0">
-        <header className="h-16 flex items-center justify-end gap-4 px-6 bg-white border-b border-slate-200">
-          <span className="text-sm text-slate-500 truncate">{user?.email}</span>
+      <div className="min-w-0 flex-1">
+        <header className="flex h-16 items-center justify-end gap-4 border-b border-slate-200 bg-white px-6">
+          <span className="truncate text-sm text-slate-500">{user?.email}</span>
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700">
             {user?.email?.[0]?.toUpperCase()}
           </span>
